@@ -1,24 +1,73 @@
 # Retiro Terra Nova World 2 — Calendari
 
-Pàgina estàtica amb l’horari del retiro (`retiro_tnw2_final.html`), favicon i dades auxiliars a `Sources/` (p. ex. `acciones-retiro-2.json`).
+Pàgina estàtica amb l’horari del retiro (`retiro_tnw2_final.html`), favicon i dades a `Sources/`.
 
-## Desplegament a Vercel
+---
 
-### Opció A: CLI
+## Why nothing appeared on GitHub or Vercel
 
-```bash
-cd 06-Retiro_2_TNW
-npx vercel login
-npx vercel          # preview
-npx vercel --prod   # producció
+This folder only existed **on your PC**. There was **no Git repository** and **no push to GitHub**, and **no Vercel deploy** (login was never completed).
+
+**Now this folder is a Git repo** with an initial commit on branch `main`. You still need to **create the GitHub repo** and **push**, then **connect Vercel**.
+
+---
+
+## 1. Create the repository on GitHub
+
+1. Open [github.com/new](https://github.com/new).
+2. **Repository name:** e.g. `retiro-tnw2` (any name you like).
+3. Choose **Private** or **Public**.
+4. **Do not** add README, .gitignore, or license (this project already has them).
+5. Click **Create repository**.
+
+---
+
+## 2. Push this folder to GitHub
+
+In PowerShell (adjust `YOUR_USER` and `YOUR_REPO`):
+
+```powershell
+cd "c:\Users\xaviv\Documents\Cursor\06-Retiro_2_TNW"
+git remote add origin https://github.com/YOUR_USER/YOUR_REPO.git
+git push -u origin main
 ```
 
-La configuració és a `vercel.json`: la ruta `/` mostra `retiro_tnw2_final.html`.
+If GitHub shows SSH instead:
 
-### Opció B: Git + dashboard
+```powershell
+git remote add origin git@github.com:YOUR_USER/YOUR_REPO.git
+git push -u origin main
+```
 
-1. Puja aquesta carpeta (o el repositori) a GitHub/GitLab.
-2. A [vercel.com](https://vercel.com) → **Add New** → **Project** → importa el repositori.
-3. Sense build personalitzat; Vercel serveix els fitxers estàtics del directori arrel del projecte.
+After this, the project will show on **GitHub**.
 
-La carpeta `.vercel` (generada per la CLI) està ignorada per git; no cal versionar-la.
+---
+
+## 3. Deploy on Vercel (from GitHub)
+
+1. Log in at [vercel.com](https://vercel.com) (Sign up with GitHub is easiest).
+2. **Add New…** → **Project**.
+3. **Import** the repository you just pushed.
+4. Leave defaults: **Framework Preset** “Other” or static, **Root Directory** `./`, no build command.
+5. Click **Deploy**.
+
+`vercel.json` already maps `/` to `retiro_tnw2_final.html`. Your site will get a URL like `https://YOUR_PROJECT.vercel.app`.
+
+---
+
+## Alternative: deploy without GitHub (CLI only)
+
+```powershell
+cd "c:\Users\xaviv\Documents\Cursor\06-Retiro_2_TNW"
+npx vercel login
+npx vercel --prod
+```
+
+This uploads from your machine; the project still won’t appear on GitHub unless you also do steps 1–2.
+
+---
+
+## Local notes
+
+- `.vercel` is gitignored (created after `vercel` CLI runs).
+- Branch: `main`.
