@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a365d">
+<link rel="icon" href="favicon.png" type="image/png" sizes="any">
+<link rel="apple-touch-icon" href="favicon.png">
+<title>Retiro TNW 2 — Calendari</title>
+<style>
+:root{
+  --bg:#f4f5f8;
+  --card:#fff;
+  --text:#1a1d24;
+  --muted:#5c6370;
+  --border:#e2e4ea;
+  /* Alçada per hora (estil calendari tipus Teams — prou aire per veure les línies) */
+  --hour-px:76px;
+  --time-col:56px;
+  --radius:10px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (min-width:700px){ :root{ --hour-px:88px; } }
+@media (min-width:1100px){ :root{ --hour-px:100px; } }
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);line-height:1.35;padding:12px;padding-bottom:48px;-webkit-tap-highlight-color:transparent}
+
+.top{max-width:1200px;margin:0 auto 14px}
+.top h1{font-size:1.25rem;font-weight:600;letter-spacing:-.02em}
+.top .sub{font-size:.8rem;color:var(--muted);margin-top:4px}
+.top .dates{font-size:.78rem;color:var(--muted);margin-top:6px}
+
+.leg{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px}
+.leg .li{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted)}
+.leg .ld{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* Scroll area for calendar — scroll horitzontal amb columna d’hores sticky */
+.cal-wrap{
+  max-width:1200px;margin:0 auto;
+  border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--card);
+  box-shadow:0 1px 3px rgba(0,0,0,.06);
+}
+.cal-scroll{
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  border-radius:var(--radius);
+}
+.cal-inner{
+  display:flex;
+  flex-direction:column;
+}
+.cal-inner--desktop{
+  min-width:calc(var(--time-col) + 4 * 148px);
+}
+.cal-inner--mobile{
+  width:100%;
+  min-width:100%;
+}
+@media (max-width:768px){
+  .day-headers .ghc{min-width:0;flex:1}
+  .days .day-col{min-width:0;flex:1}
+}
+
+/* Fila capçalera + cos: primera columna sticky en scroll horitzontal */
+.cal-head-row,.cal-body-row{display:flex;align-items:stretch;width:100%}
+.cal-head-row{
+  position:sticky;top:0;z-index:8;
+  border-bottom:1px solid var(--border);
+  background:#f8f9fc;
+}
+.sticky-corner{
+  flex:0 0 var(--time-col);
+  position:sticky;left:0;z-index:10;
+  background:#f8f9fc;
+  border-right:1px solid var(--border);
+  box-shadow:4px 0 8px -4px rgba(0,0,0,.08);
+  display:flex;align-items:center;justify-content:center;
+  padding:10px 6px;font-size:.68rem;font-weight:600;color:var(--muted);
+  min-width:var(--time-col);
+}
+.day-headers{display:flex;flex:1;min-width:0}
+.ghc{
+  flex:1;min-width:132px;
+  padding:10px 8px;font-size:.68rem;font-weight:600;color:var(--muted);text-align:center;
+  border-right:1px solid var(--border);
+}
+.ghc:last-child{border-right:none}
+.ghc .d{font-size:.95rem;font-weight:600;color:var(--text);display:block;margin-bottom:2px}
+
+.cal-body-row{align-items:stretch}
+.time-ruler{
+  flex:0 0 var(--time-col);
+  position:sticky;left:0;z-index:9;
+  background:#fafbfc;
+  border-right:1px solid var(--border);
+  box-shadow:4px 0 10px -4px rgba(0,0,0,.1);
+  min-width:var(--time-col);
+}
+.days{display:flex;flex:1;min-width:0}
+
+.day-col{
+  flex:1;min-width:150px;
+  position:relative;border-right:1px solid var(--border);
+  /* Línia sòlida cada hora + línies puntejades cada 15 min (com Teams) */
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--hour-px) / 4 - 1px),
+      rgba(0,0,0,.07) calc(var(--hour-px) / 4 - 1px),
+      rgba(0,0,0,.07) calc(var(--hour-px) / 4)
+    ),
+    linear-gradient(to bottom,
+      transparent 0,
+      transparent calc(var(--hour-px) - 1px),
+      var(--border) calc(var(--hour-px) - 1px),
+      var(--border) var(--hour-px)
+    );
+  background-size:100% var(--hour-px),100% var(--hour-px);
+}
+.day-col:last-child{border-right:none}
+
+.tl-cell{
+  height:var(--hour-px);border-bottom:1px solid var(--border);
+  font-size:.68rem;color:#8b919c;text-align:right;padding:6px 8px 0 0;
+  user-select:none;
+  font-variant-numeric:tabular-nums;
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent calc(var(--hour-px) / 4 - 1px),
+      rgba(0,0,0,.06) calc(var(--hour-px) / 4 - 1px),
+      rgba(0,0,0,.06) calc(var(--hour-px) / 4)
+    );
+  background-size:100% var(--hour-px);
+}
+
+/* Events — absolute inside day-col */
+.ev-wrap{position:relative;width:100%;z-index:1}
+.ev{
+  position:absolute;left:4px;right:4px;border-radius:7px;z-index:2;
+  padding:6px 8px;font-size:.74rem;line-height:1.3;
+  overflow:hidden;cursor:default;
+  box-shadow:0 1px 3px rgba(0,0,0,.08);
+  border-left:3px solid rgba(0,0,0,.2);
+}
+.ev.click{cursor:pointer}
+.ev.click:active{filter:brightness(.97)}
+.et{font-weight:600;display:block;font-size:.72rem}
+.es{font-size:.62rem;opacity:.85;display:block;margin-top:1px}
+.ew{font-size:.58rem;display:inline-block;margin-top:3px;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,.45);font-weight:500}
+
+.pw{display:grid;grid-template-columns:1fr 1fr;gap:2px;left:2px!important;right:2px!important;padding:0!important;z-index:2}
+.pw .ev{position:relative!important;left:auto!important;right:auto!important;height:100%!important;min-height:100%}
+
+/* Colors */
+.c-tnw{background:#e8ebfb;color:#2d3a8c;border-left-color:#4b5fd4}
+.c-break{background:#fbece7;color:#8c3020;border-left-color:#d95c3a}
+.c-esport{background:#faf0d8;color:#7a5010;border-left-color:#b07820}
+.c-cotxe{background:#eee;color:#333;border-left-color:#888}
+.c-casa{background:#e2f3fd;color:#1a5a88;border-left-color:#2e8bcc}
+.c-menjar{background:#e3f5ea;color:#1e6b38;border-left-color:#3d9e60}
+.c-cine{background:#f2eaf9;color:#5a3090;border-left-color:#8b5ecc}
+.c-bosc{background:#dff0e3;color:#1e5530;border-left-color:#4e9060}
+.c-meet{background:#e2f4f4;color:#165555;border-left-color:#2a8888}
+.c-pendent{background:#e8ecf2;color:#4b5563;border-left-color:#6b7280;border:1px dashed #b8c0cc;border-left-width:3px}
+
+/* List section */
+.sec{max-width:1200px;margin:24px auto 0;padding:0 2px}
+.sec h2{font-size:1rem;font-weight:600;margin-bottom:10px}
+
+/* Contenidor de la taula: mateixa caixa i vora inferior coherent cada dia */
+.sec-table-outer{
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  background:var(--card);
+  overflow:hidden;
+  box-shadow:0 1px 3px rgba(0,0,0,.04);
+}
+.sec-table-scroll{
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+}
+
+table{width:100%;border-collapse:collapse;font-size:.72rem;background:transparent;border:none}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:middle}
+th{background:#f8f9fc;font-weight:600;font-size:.68rem;color:var(--muted)}
+/* Abans la darrera fila no tenia vora inferior (tr:last-child border:none) i el quadre es veia diferent cada dia */
+.td-qui{white-space:nowrap;max-width:14rem}
+@media (max-width:520px){
+  .td-qui{white-space:normal;max-width:none}
+}
+.mb{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:100;padding:12px}
+@media (min-width:500px){.mb{align-items:center}}
+.mb.open{display:flex}
+.mo{background:var(--card);border-radius:var(--radius);padding:18px;max-width:420px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+.mo h3{font-size:1rem;font-weight:600}
+.mo .mt{font-size:.78rem;color:var(--muted);margin:4px 0 12px}
+.ms{margin-bottom:10px}
+.ml{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.mc{font-size:.82rem;line-height:1.45}
+.tag{display:block;font-size:.74rem;padding:4px 8px;border-radius:4px;margin-bottom:4px;background:#e8ebfb;color:#2d3a8c}
+.cbtn{width:100%;margin-top:14px;padding:10px;font-size:.82rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);cursor:pointer}
+.cbtn:hover{background:#e8eaef}
+
+/* Vista mòbil — selector de dia (inspiració Teams Agenda) */
+.day-picker-wrap{
+  display:none;
+  max-width:1200px;margin:0 auto 10px;padding:0 2px;
+}
+.day-picker-wrap.is-on{display:block}
+.day-picker{
+  display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  padding:4px 2px 12px;
+  scrollbar-width:none;
+}
+.day-picker::-webkit-scrollbar{display:none}
+.day-pill{
+  flex:0 0 auto;
+  appearance:none;border:none;
+  padding:10px 16px;border-radius:999px;
+  font-size:.82rem;font-weight:600;font-family:inherit;
+  background:#e8eaf0;color:#3d4450;
+  cursor:pointer;transition:background .15s,color .15s;
+}
+.day-pill:active{transform:scale(.98)}
+.day-pill.is-active{
+  background:#5b4bce;color:#fff;
+  box-shadow:0 2px 8px rgba(91,75,206,.35);
+}
+.day-pill-sub{
+  font-size:.75rem;color:var(--muted);margin:-4px 2px 8px;padding:0 4px;
+}
+
+/* Filtre de data per la taula (TOT + mateixos dies que el calendari) */
+.list-picker-wrap{max-width:1200px;margin:0 auto;padding:0 2px}
+.list-picker{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+  margin-bottom:12px;
+}
+.list-picker-label{
+  font-size:.72rem;font-weight:600;color:var(--muted);width:100%;margin-bottom:2px;
+}
+@media (min-width:500px){.list-picker-label{width:auto;margin-bottom:0;margin-right:6px}}
+.list-pill{
+  flex:0 0 auto;
+  appearance:none;border:none;
+  padding:8px 14px;border-radius:999px;
+  font-size:.78rem;font-weight:600;font-family:inherit;
+  background:#e8eaf0;color:#3d4450;
+  cursor:pointer;transition:background .15s,color .15s;
+}
+.list-pill:active{transform:scale(.98)}
+.list-pill.is-active{
+  background:#3d4a5c;color:#fff;
+  box-shadow:0 2px 6px rgba(0,0,0,.12);
+}
+.list-pill.list-pill--tot.is-active{
+  background:#5b4bce;color:#fff;
+  box-shadow:0 2px 8px rgba(91,75,206,.3);
+}
+
+@media (max-width:640px){
+  .top h1{font-size:1.1rem}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>Retiro Terra Nova World 2</h1>
+  <p class="sub">Terra Nova World · TNW Studio · ÜReels — estratègia i organització</p>
+  <p class="dates">Dijous 2 · Divendres 3 · Dissabte 4 · Diumenge 5 d'abril 2026 · Sortida dijous tarda ~18:00</p>
+  <div class="leg" id="legend"></div>
+</div>
+
+<div class="day-picker-wrap" id="day-picker-wrap" aria-hidden="true">
+  <div class="day-picker" id="day-picker" role="tablist" aria-label="Seleccionar dia del retiro"></div>
+  <div class="day-pill-sub" id="day-picker-sub"></div>
+</div>
+
+<div class="cal-wrap">
+  <div class="cal-scroll" id="cal-scroll">
+    <div class="cal" id="cal-root"></div>
+  </div>
+</div>
+
+<div class="sec">
+  <h2>Llista de sessions (TNW, Meet, Pendent)</h2>
+  <p style="font-size:.75rem;color:var(--muted);margin:-4px 0 10px">Mateixes sessions que al calendari; filtra per dia o mostra-ho tot.</p>
+  <div class="list-picker-wrap">
+    <div class="list-picker" id="list-picker" role="group" aria-label="Filtrar la llista per dia"></div>
+  </div>
+  <div class="sec-table-outer">
+  <div class="sec-table-scroll">
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th>Tema / acció</th>
+          <th>Data</th>
+          <th>Hora</th>
+          <th>Qui participa</th>
+        </tr>
+      </thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+  </div>
+</div>
+
+<div class="mb" id="mb">
+  <div class="mo" onclick="event.stopPropagation()">
+    <h3 id="m-ti"></h3>
+    <div class="mt" id="m-sub"></div>
+    <div class="ms"><div class="ml">Descripció</div><div class="mc" id="m-de"></div></div>
+    <div class="ms" id="m-ts"><div class="ml">Temes / accions</div><div class="mc" id="m-te"></div></div>
+    <div class="ms"><div class="ml">Participants</div><div class="mc" id="m-wh"></div></div>
+    <button type="button" class="cbtn" id="m-close">Tancar</button>
+  </div>
+</div>
+
+<script>
+/**
+ * SCHEDULE: time/end "HH:MM" (24h). Si end < start, es tracta com a dia següent.
+ * day: 0=dijous 2, 1=divendres 3, 2=dissabte 4, 3=diumenge 5
+ * parallel: marcador visual; les dues entrades següents mateix slot = 2 columnes
+ */
+const S = [
+  // DIJOUS 2 — sortida ~18:00, 1h viatge, compra (sense bloc gris al matí)
+  {time:"18:00",end:"19:00",day:0,type:"cotxe",title:"Sortida + viatge",sub:"~1 h",who:"TOTS",desc:"Sortida des de Terrassa cap al lloc del retiro.",temes:[]},
+  {time:"19:00",end:"20:00",day:0,type:"cotxe",title:"Compra de menjar",sub:"Supermercat",who:"TOTS",desc:"Compra per al retiro.",temes:[]},
+  {time:"20:00",end:"21:00",day:0,type:"casa",title:"Arribada + instal·lar-se",sub:"",who:"TOTS",desc:"",temes:[]},
+  {time:"21:00",end:"22:30",day:0,type:"menjar",title:"Sopar",sub:"",who:"TOTS",desc:"",temes:[]},
+  {time:"22:30",end:"00:00",day:0,type:"cine",title:"Pel·lícula",sub:"",who:"TOTS",desc:"",temes:[]},
+
+  // DIVENDRES 3 — Dinar 13:00–14:30 · matí fins Egara · tarda Indústria i següents · pauses llargues esporàdiques
+  {time:"08:00",end:"09:30",day:1,type:"menjar",title:"Despertar + esmorzar",sub:"1 h 30",who:"TOTS",desc:"",temes:[]},
+  {time:"09:30",end:"10:30",day:1,type:"tnw",title:"Què són TNW i ÜReels?",sub:"60 min · TOTS",who:"TOTS",desc:"Base per alinear les tres línies de negoci.",temes:["Idea · sessió fundacional"]},
+  {time:"10:30",end:"10:45",day:1,type:"break",title:"Break",sub:"15 min",who:"TOTS",desc:"",temes:[]},
+  {time:"10:45",end:"11:45",day:1,type:"tnw",title:"Imatge externa TNW/ÜReels",sub:"60 min · TOTS",who:"TOTS",desc:"Marca, diferenciació, web.",temes:["Imatge externa TNW/ÜReels","Indústria i diferenciació","Pàgina web ÜReels i TNW"]},
+  {time:"11:45",end:"12:15",day:1,type:"break",title:"Pausa llarga",sub:"30 min · cafè / coses",who:"TOTS",desc:"",temes:[]},
+  {time:"12:15",end:"13:00",day:1,type:"tnw",title:"Terra Nova i Egara Films",sub:"45 min · TOTS",who:"TOTS",desc:"",temes:["Terra Nova i Egara Films"]},
+  {time:"13:00",end:"14:30",day:1,type:"menjar",title:"Dinar",sub:"13:00 · temps per preparar i menjar",who:"TOTS",desc:"",temes:[]},
+  {time:"14:30",end:"15:30",day:1,type:"tnw",title:"Indústria i diferenciació",sub:"60 min · TOTS",who:"TOTS",desc:"",temes:["Indústria i diferenciació","Diferenciació – Make it different"]},
+  {time:"15:30",end:"16:00",day:1,type:"break",title:"Pausa llarga",sub:"30 min · coses / estirar-se",who:"TOTS",desc:"",temes:[]},
+  {time:"16:00",end:"16:45",day:1,type:"tnw",title:"↔ Paral·lel",sub:"",who:"Paral·lel",desc:"",temes:[],parallel:true},
+  {time:"16:00",end:"16:45",day:1,type:"tnw",title:"Requeriments Genís + IA",sub:"Xavi · Genís",who:"Xavi, Genís",desc:"Requeriments soci + IA en processos.",temes:["Requeriments Genís (30 min)","IA en processos (15 min)"]},
+  {time:"16:00",end:"16:45",day:1,type:"tnw",title:"Fixar preus ÜReels",sub:"Edgar · Ferran",who:"Edgar, Ferran",desc:"Tarifes i guia Satori.",temes:["Fixar preus ÜReels i guia Satori/publi"]},
+  {time:"16:45",end:"16:55",day:1,type:"break",title:"Break",sub:"10 min",who:"TOTS",desc:"",temes:[]},
+  {time:"16:55",end:"17:45",day:1,type:"tnw",title:"Rols socis i responsabilitats",sub:"50 min · TOTS",who:"TOTS",desc:"",temes:["Rols socis i responsabilitats","Rols de cadascú i equip principal","Organigrama (taula)"]},
+  {time:"17:45",end:"17:55",day:1,type:"break",title:"Break",sub:"10 min",who:"TOTS",desc:"",temes:[]},
+  {time:"17:55",end:"18:10",day:1,type:"tnw",title:"Psicologia a les peces",sub:"15 min · TOTS",who:"TOTS",desc:"",temes:["Psicologia a les peces"]},
+  {time:"18:10",end:"18:20",day:1,type:"tnw",title:"Club del guió",sub:"10 min · TOTS",who:"TOTS",desc:"Format i dinàmica del club del guió. Projectes de ficció es veuen al pla de projectes (diumenge).",temes:["Club del guió"]},
+  {time:"18:20",end:"18:30",day:1,type:"tnw",title:"Posada en comú",sub:"10 min · TOTS",who:"TOTS",desc:"Resum ràpid de la tarda.",temes:[]},
+  {time:"18:30",end:"20:00",day:1,type:"pendent",title:"Pendent",sub:"Abans d'esport · el que queda a mitges",who:"TOTS",desc:"Parlar del que queda pendent, sense pressa: passejada, bosc o on convingui; sense agenda tancada.",temes:[]},
+  {time:"20:00",end:"21:00",day:1,type:"esport",title:"Esport / córrer",sub:"",who:"TOTS",desc:"",temes:[]},
+  {time:"21:00",end:"21:30",day:1,type:"casa",title:"Dutxa",sub:"Només divendres · sense bloc llarg de cuina",who:"TOTS",desc:"",temes:[]},
+  {time:"21:30",end:"22:45",day:1,type:"menjar",title:"Sopar",sub:"",who:"TOTS",desc:"",temes:[]},
+  {time:"22:45",end:"00:00",day:1,type:"cine",title:"Pel·lícula",sub:"",who:"TOTS",desc:"",temes:[]},
+
+  // DISSABTE 4 — Dinar 13:00–14:30 · TNW Studio + operativa després de dinar (no enrere cap al matí)
+  {time:"08:00",end:"09:30",day:2,type:"menjar",title:"Despertar + esmorzar",sub:"1 h 30",who:"TOTS",desc:"",temes:[]},
+  {time:"09:30",end:"10:10",day:2,type:"meet",title:"Insider YouPlanet",sub:"40 min · Meet",who:"TOTS",desc:"Seguiment YouPlanet.",temes:["Insider YouPlanet"]},
+  {time:"10:10",end:"10:25",day:2,type:"break",title:"Break",sub:"15 min",who:"TOTS",desc:"",temes:[]},
+  {time:"10:25",end:"11:10",day:2,type:"tnw",title:"Contactes post Màlaga",sub:"45 min · TOTS",who:"TOTS",desc:"",temes:["Contactes post Màlaga"]},
+  {time:"11:10",end:"11:40",day:2,type:"break",title:"Pausa llarga",sub:"30 min · coses / cafè",who:"TOTS",desc:"",temes:[]},
+  {time:"11:40",end:"12:40",day:2,type:"tnw",title:"↔ Paral·lel A",sub:"",who:"Paral·lel",desc:"",temes:[],parallel:true},
+  {time:"11:40",end:"12:40",day:2,type:"tnw",title:"Peces + seniors",sub:"Ferran · Genís",who:"Ferran, Genís",desc:"",temes:["Peces fins la data","Seniors externs en projectes grans"]},
+  {time:"11:40",end:"12:40",day:2,type:"tnw",title:"GTM + vendes + Satori",sub:"Xavi · Edgar",who:"Xavi, Edgar",desc:"",temes:["GTM","Direcció vendes","Recurrència","Satori autofinançament"]},
+  {time:"12:40",end:"12:50",day:2,type:"tnw",title:"Posada en comú A",sub:"10 min · TOTS",who:"TOTS",desc:"",temes:[]},
+  {time:"12:50",end:"13:00",day:2,type:"break",title:"Break",sub:"10 min · abans de dinar",who:"TOTS",desc:"",temes:[]},
+  {time:"13:00",end:"14:30",day:2,type:"menjar",title:"Dinar",sub:"13:00 · temps per preparar i menjar",who:"TOTS",desc:"",temes:[]},
+  {time:"14:30",end:"14:45",day:2,type:"tnw",title:"TNW Studio",sub:"15 min · TOTS",who:"TOTS",desc:"",temes:["TNW Studio i enginyer emocional","Procediment TNW Studio"]},
+  {time:"14:45",end:"15:05",day:2,type:"tnw",title:"Operativa ràpida",sub:"20 min · TOTS",who:"TOTS",desc:"",temes:["Periodicitat reunions","Minimitzar treball de poc valor"]},
+  {time:"15:05",end:"15:20",day:2,type:"break",title:"Break",sub:"15 min",who:"TOTS",desc:"",temes:[]},
+  {time:"15:20",end:"16:20",day:2,type:"tnw",title:"↔ Paral·lel B",sub:"",who:"Paral·lel",desc:"",temes:[],parallel:true},
+  {time:"15:20",end:"16:20",day:2,type:"tnw",title:"Control de qualitat",sub:"Ferran · Genís",who:"Ferran, Genís",desc:"",temes:["Departament de control de qualitat"]},
+  {time:"15:20",end:"16:20",day:2,type:"tnw",title:"CRM + ÜReels",sub:"Xavi · Edgar",who:"Xavi, Edgar",desc:"",temes:["Estructura CRM","Simplificar procés ÜReels"]},
+  {time:"16:20",end:"16:30",day:2,type:"tnw",title:"Posada en comú B",sub:"10 min · TOTS",who:"TOTS",desc:"",temes:[]},
+  {time:"16:30",end:"16:45",day:2,type:"tnw",title:"Metodologies administratives",sub:"15 min · TOTS",who:"TOTS",desc:"",temes:["Metodologies i dates administratives","Sistema de factures"]},
+  {time:"16:45",end:"17:15",day:2,type:"tnw",title:"Pàgina web ÜReels i TNW",sub:"30 min · TOTS",who:"TOTS",desc:"",temes:["Pàgina web ÜReels i TNW"]},
+  {time:"17:15",end:"17:30",day:2,type:"break",title:"Break",sub:"15 min",who:"TOTS",desc:"",temes:[]},
+  {time:"17:30",end:"18:45",day:2,type:"pendent",title:"Pendent",sub:"Abans de gym · el que queda",who:"TOTS",desc:"Tancar fils que hagin quedat oberts; passejada o conversa.",temes:[]},
+  {time:"18:45",end:"20:15",day:2,type:"esport",title:"Gym",sub:"",who:"TOTS",desc:"",temes:[]},
+  {time:"20:15",end:"21:00",day:2,type:"casa",title:"A punt pel sopar",sub:"",who:"TOTS",desc:"Temps curt per deixar el menjar a punt; la dutxa es va reservar al divendres.",temes:[]},
+  {time:"21:00",end:"23:15",day:2,type:"menjar",title:"Sopar + Barça – Atlético",sub:"LaLiga 21:00 · menjar mentre veiem el partit",who:"TOTS",desc:"Compta com a sopar (no com a esport). Després, si voleu, pel·lícula.",temes:[]},
+  {time:"23:15",end:"00:00",day:2,type:"cine",title:"Pel·lícula",sub:"23:15+",who:"TOTS",desc:"Després del partit / sopar.",temes:[]},
+
+  // DIUMENGE 5 — Dinar 13:00–14:30 · prioritats generals després de dinar · pausa llarga al mig de la tarda
+  {time:"08:00",end:"09:30",day:3,type:"menjar",title:"Despertar + esmorzar",sub:"1 h 30",who:"TOTS",desc:"",temes:[]},
+  {time:"09:30",end:"10:30",day:3,type:"tnw",title:"Organització general",sub:"60 min · TOTS",who:"TOTS",desc:"",temes:["Organització general"]},
+  {time:"10:30",end:"11:00",day:3,type:"break",title:"Pausa llarga",sub:"30 min · cafè / coses",who:"TOTS",desc:"",temes:[]},
+  {time:"11:00",end:"11:50",day:3,type:"tnw",title:"Pla de projectes TNW",sub:"50 min · TOTS",who:"TOTS",desc:"",temes:["Pla de projectes Terra Nova World"]},
+  {time:"11:50",end:"12:00",day:3,type:"break",title:"Break",sub:"10 min",who:"TOTS",desc:"",temes:[]},
+  {time:"12:00",end:"12:30",day:3,type:"tnw",title:"Estructura i límits",sub:"30 min · TOTS",who:"TOTS",desc:"",temes:["Límit projectes actius TNW","Comunicacions a l'equip","Tipus comunicació interna","Formalitat TNW"]},
+  {time:"12:30",end:"13:00",day:3,type:"tnw",title:"Llistat de tasques i prioritat",sub:"30 min · TOTS",who:"TOTS",desc:"",temes:["Llistat de tasques i prioritat"]},
+  {time:"13:00",end:"14:30",day:3,type:"menjar",title:"Dinar",sub:"13:00 · temps per preparar i menjar",who:"TOTS",desc:"",temes:[]},
+  {time:"14:30",end:"15:30",day:3,type:"tnw",title:"Establir prioritats generals",sub:"60 min · TOTS",who:"TOTS",desc:"",temes:["Prioritats generals","Què s'ha d'informar a cadascú","Prioritat d'inversió","Estructura individual","Simplificar i automatitzar processos"]},
+  {time:"15:30",end:"16:00",day:3,type:"break",title:"Pausa llarga",sub:"30 min · coses / aire",who:"TOTS",desc:"",temes:[]},
+  {time:"16:00",end:"17:00",day:3,type:"tnw",title:"Objectius TNW i ÜReels",sub:"60 min · TOTS",who:"TOTS",desc:"",temes:["Objectius TNW","Objectius ÜReels"]},
+  {time:"17:00",end:"17:15",day:3,type:"tnw",title:"Objectius curt termini",sub:"15 min · TOTS",who:"TOTS",desc:"",temes:["Objectius curt termini"]},
+  {time:"17:15",end:"18:15",day:3,type:"pendent",title:"Pendent",sub:"Abans del tancament · últims fils",who:"TOTS",desc:"Últim espai per acabar qualsevol tema obert.",temes:[]},
+  {time:"18:15",end:"18:45",day:3,type:"tnw",title:"Tancament i compromisos",sub:"30 min · TOTS",who:"TOTS",desc:"Compromisos i full d'accions.",temes:[]},
+  {time:"18:45",end:"19:45",day:3,type:"casa",title:"Recollida + preparar sortida",sub:"~1 h",who:"TOTS",desc:"Empaquetar, netejar i preparar el marxar; flexible si cal allargar.",temes:[]},
+  {time:"19:45",end:"21:15",day:3,type:"cotxe",title:"Tornada",sub:"Sortida cap a ~20:00 si cal",who:"TOTS",desc:"Viatge de tornada; horari flexible fins a sortir cap a les 20:00.",temes:[]},
+];
+
+/** Opcional: afegeix files manualment (p. ex. temes amb «-» a l’Excel sense hora) */
+const MASTER_EXTRA = [];
+
+const LEGEND = [
+  ["#4b5fd4","TNW / estratègia"],
+  ["#d95c3a","Break"],
+  ["#b07820","Esport"],
+  ["#888","Cotxe / compra"],
+  ["#2e8bcc","Casa / dutxa"],
+  ["#3d9e60","Menjar"],
+  ["#8b5ecc","Cine"],
+  ["#6b7280","Pendent (el que queda)"],
+  ["#2a8888","Meet"],
+];
+
+const H0 = 8, H1 = 24;
+const PX = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hour-px')) || 44;
+
+function timeToMin(t){ const [h,m]=t.split(':').map(Number); return h*60+m; }
+function durMin(a,b){ let e=timeToMin(b), s=timeToMin(a); if(e<=s) e+=24*60; return e-s; }
+function minFrom8(t){ const m=timeToMin(t); const base=H0*60; return m>=base? m-base : m+24*60-base; }
+
+function buildLegend(){
+  const el=document.getElementById('legend');
+  LEGEND.forEach(([c,t])=>{
+    const d=document.createElement('div'); d.className='li';
+    d.innerHTML=`<span class="ld" style="background:${c}"></span>${t}`;
+    el.appendChild(d);
+  });
+}
+
+const DAYS_META=[
+  ['DJ','2','Dijous'],
+  ['DV','3','Divendres'],
+  ['DS','4','Dissabte'],
+  ['DG','5','Diumenge'],
+];
+
+function isMobileView(){
+  return typeof window.matchMedia==='function' && window.matchMedia('(max-width:768px)').matches;
+}
+
+function slotsForDay(d){
+  const by={};
+  S.filter(e=>e.day===d && !e.parallel).forEach(e=>{
+    const k=e.time+'|'+e.end;
+    if(!by[k]) by[k]=[];
+    by[k].push(e);
+  });
+  const keys=Object.keys(by).sort((a,b)=>{
+    return timeToMin(a.split('|')[0])-timeToMin(b.split('|')[0]);
+  });
+  return keys.map(k=>({key:k,items:by[k]}));
+}
+
+function renderTimeRuler(hours){
+  const ruler=document.createElement('div'); ruler.className='time-ruler';
+  hours.forEach(h=>{
+    const tc=document.createElement('div'); tc.className='tl-cell'; tc.textContent=String(h).padStart(2,'0')+':00';
+    ruler.appendChild(tc);
+  });
+  return ruler;
+}
+
+function renderDayColumn(d,colH,hourPx){
+  const col=document.createElement('div'); col.className='day-col';
+  col.style.minHeight=colH+'px';
+  col.style.height=colH+'px';
+  col.style.position='relative';
+
+  const wrap=document.createElement('div'); wrap.className='ev-wrap';
+  wrap.style.height=colH+'px';
+  wrap.style.position='absolute';
+  wrap.style.left='0';wrap.style.right='0';wrap.style.top='0';
+
+  slotsForDay(d).forEach(({items})=>{
+    const e=items[0];
+    const top=minFrom8(e.time)/60*hourPx;
+    const h=durMin(e.time,e.end)/60*hourPx;
+    if(items.length===2){
+      const pw=document.createElement('div'); pw.className='pw';
+      items.forEach(ev=>pw.appendChild(mkEv(ev,true)));
+      pw.style.position='absolute'; pw.style.top=top+'px'; pw.style.height=Math.max(h,40)+'px';
+      wrap.appendChild(pw);
+    } else {
+      const el=mkEv(items[0],false);
+      el.style.top=top+'px';
+      el.style.height=Math.max(h,24)+'px';
+      wrap.appendChild(el);
+    }
+  });
+
+  col.appendChild(wrap);
+  return col;
+}
+
+function renderDayPicker(mobile){
+  const wrap=document.getElementById('day-picker-wrap');
+  const picker=document.getElementById('day-picker');
+  const sub=document.getElementById('day-picker-sub');
+  if(!mobile){
+    wrap.classList.remove('is-on');
+    wrap.setAttribute('aria-hidden','true');
+    picker.innerHTML='';
+    return;
+  }
+  wrap.classList.add('is-on');
+  wrap.setAttribute('aria-hidden','false');
+  if(typeof window._mobileDayIdx!=='number'||window._mobileDayIdx<0||window._mobileDayIdx>3) window._mobileDayIdx=1;
+  const idx=window._mobileDayIdx;
+  picker.innerHTML='';
+  DAYS_META.forEach((meta,di)=>{
+    const [a,b,label]=meta;
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='day-pill'+(di===idx?' is-active':'');
+    btn.setAttribute('role','tab');
+    btn.setAttribute('aria-selected',di===idx?'true':'false');
+    btn.textContent=`${a} ${b}`;
+    btn.onclick=()=>{
+      window._mobileDayIdx=di;
+      window._listDayFilter=di;
+      renderListPills();
+      renderTable();
+      renderCalendar();
+      const cs=document.getElementById('cal-scroll');
+      if(cs) cs.scrollLeft=0;
+    };
+    picker.appendChild(btn);
+  });
+  sub.textContent=DAYS_META[idx][2]+' · abril 2026';
+}
+
+function renderCalendar(){
+  const root=document.getElementById('cal-root');
+  root.innerHTML='';
+  const mobile=isMobileView();
+  renderDayPicker(mobile);
+
+  const hours=[];
+  for(let h=H0;h<H1;h++) hours.push(h);
+
+  const totalMin=(H1-H0)*60;
+  const hourPx=PX();
+  const colH=totalMin/60*hourPx;
+
+  const inner=document.createElement('div'); inner.className='cal-inner';
+
+  const headRow=document.createElement('div'); headRow.className='cal-head-row';
+  const corner=document.createElement('div'); corner.className='sticky-corner'; corner.textContent='Hora';
+  headRow.appendChild(corner);
+  const dayHeaders=document.createElement('div'); dayHeaders.className='day-headers';
+
+  const dayIndices=mobile ? [window._mobileDayIdx] : [0,1,2,3];
+  dayIndices.forEach(d=>{
+    const [a,b,c]=DAYS_META[d];
+    const x=document.createElement('div'); x.className='ghc';
+    x.innerHTML=`<span class="d">${a} ${b}</span>${c}`;
+    dayHeaders.appendChild(x);
+  });
+  headRow.appendChild(dayHeaders);
+  inner.appendChild(headRow);
+
+  const bodyRow=document.createElement('div'); bodyRow.className='cal-body-row';
+  bodyRow.appendChild(renderTimeRuler(hours));
+
+  const days=document.createElement('div'); days.className='days';
+  dayIndices.forEach(d=>{ days.appendChild(renderDayColumn(d,colH,hourPx)); });
+  bodyRow.appendChild(days);
+  inner.appendChild(bodyRow);
+
+  inner.classList.add(mobile?'cal-inner--mobile':'cal-inner--desktop');
+  root.className='cal';
+  root.appendChild(inner);
+}
+
+function mkEv(ev, inParallel){
+  const d=document.createElement('div');
+  const hasTemes=ev.temes&&ev.temes.length>0;
+  const canOpen=hasTemes||ev.desc||ev.type==='pendent';
+  d.className=`ev c-${ev.type}${canOpen?' click':''}`;
+  if(!inParallel){
+    d.style.position='absolute';
+    d.style.left='4px';d.style.right='4px';
+  }
+  d.innerHTML=`<span class="et">${ev.title}</span>`
+    +(ev.sub?`<span class="es">${ev.sub}</span>`:'')
+    +(ev.who&&ev.who!=='TOTS'?`<span class="ew">${ev.who}</span>`:'');
+  if(canOpen) d.onclick=()=>openM(ev);
+  return d;
+}
+
+function openM(ev){
+  document.getElementById('m-ti').textContent=ev.title;
+  const du=`${ev.time}–${ev.end}`;
+  document.getElementById('m-sub').textContent=du+(ev.who?` · ${ev.who}`:'');
+  document.getElementById('m-de').textContent=ev.desc||'—';
+  const ts=document.getElementById('m-ts'); const te=document.getElementById('m-te');
+  if(ev.temes&&ev.temes.length){ ts.style.display=''; te.innerHTML=ev.temes.map(t=>`<span class="tag">${t}</span>`).join(''); }
+  else{ ts.style.display='none'; }
+  document.getElementById('m-wh').textContent=ev.who||'TOTS';
+  document.getElementById('mb').classList.add('open');
+}
+
+function dayLabel(d){ return ['2 abr','3 abr','4 abr','5 abr'][d]; }
+
+function buildRowsFromSchedule(){
+  const rows=[];
+  S.forEach(e=>{
+    if(e.parallel) return;
+    if(!['tnw','meet','pendent'].includes(e.type)) return;
+    rows.push({
+      tema:e.title+(e.type==='pendent'?' (espai obert)':''),
+      dayIndex:e.day,
+      data:dayLabel(e.day),
+      hora:`${e.time}–${e.end}`,
+      qui:e.who||'TOTS'
+    });
+  });
+  MASTER_EXTRA.forEach(r=>{
+    rows.push({
+      tema:r.tema,
+      data:r.data,
+      hora:r.hora,
+      qui:r.qui,
+      dayIndex:null
+    });
+  });
+  return rows;
+}
+
+function renderListPills(){
+  const wrap=document.getElementById('list-picker');
+  if(!wrap) return;
+  const cur=window._listDayFilter;
+  const isAll=cur===undefined||cur==='all';
+  wrap.innerHTML='';
+  const lab=document.createElement('span');
+  lab.className='list-picker-label';
+  lab.textContent='Filtrar per:';
+  wrap.appendChild(lab);
+
+  const tot=document.createElement('button');
+  tot.type='button';
+  tot.className='list-pill list-pill--tot'+(isAll?' is-active':'');
+  tot.setAttribute('aria-pressed',isAll?'true':'false');
+  tot.textContent='TOT';
+  tot.title='Mostra totes les sessions de tots els dies';
+  tot.onclick=()=>{
+    window._listDayFilter='all';
+    renderListPills();
+    renderTable();
+  };
+  wrap.appendChild(tot);
+
+  DAYS_META.forEach((meta,i)=>{
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='list-pill'+(!isAll&&cur===i?' is-active':'');
+    b.setAttribute('aria-pressed',!isAll&&cur===i?'true':'false');
+    b.textContent=`${meta[0]} ${meta[1]}`;
+    b.title=meta[2];
+    b.onclick=()=>{
+      window._listDayFilter=i;
+      if(isMobileView()){
+        window._mobileDayIdx=i;
+        renderCalendar();
+        const cs=document.getElementById('cal-scroll');
+        if(cs) cs.scrollLeft=0;
+      }
+      renderListPills();
+      renderTable();
+    };
+    wrap.appendChild(b);
+  });
+}
+
+function renderTable(){
+  const tb=document.getElementById('tb');
+  tb.innerHTML='';
+  const f=window._listDayFilter;
+  const filterAll=f===undefined||f==='all';
+  buildRowsFromSchedule().forEach(row=>{
+    if(!filterAll){
+      if(row.dayIndex==null) return;
+      if(row.dayIndex!==f) return;
+    }
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${row.tema}</td><td>${row.data}</td><td>${row.hora}</td><td class="td-qui">${row.qui}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+document.getElementById('mb').addEventListener('click',e=>{ if(e.target.id==='mb') document.getElementById('mb').classList.remove('open'); });
+document.getElementById('m-close').onclick=()=>document.getElementById('mb').classList.remove('open');
+
+if(typeof window._listDayFilter==='undefined') window._listDayFilter='all';
+buildLegend();
+renderListPills();
+renderCalendar();
+renderTable();
+let _resizeT;
+window.addEventListener('resize',()=>{
+  clearTimeout(_resizeT);
+  _resizeT=setTimeout(()=>{
+    renderCalendar();
+    const cs=document.getElementById('cal-scroll');
+    if(cs) cs.scrollLeft=0;
+  },120);
+});
+</script>
+</body>
+</html>

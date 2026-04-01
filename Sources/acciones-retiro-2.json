@@ -1,0 +1,16 @@
+{
+  "notes": "Edita aquest fitxer i sincronitza amb l'array MASTER dins retiro_tnw2_final.html (o importa'l en una futura versió). Estat: prog | pend | no",
+  "tasques": [
+    { "tema": "Què són TNW i ÜReels", "estat": "prog", "data": "3 abr", "hora": "09:30–10:30", "qui": "TOTS" },
+    { "tema": "Imatge externa / web ÜReels i TNW", "estat": "prog", "data": "3 abr", "hora": "10:30–11:30", "qui": "TOTS" },
+    { "tema": "Terra Nova i Egara Films", "estat": "prog", "data": "3 abr", "hora": "11:30–12:15", "qui": "TOTS" },
+    { "tema": "Indústria i diferenciació", "estat": "prog", "data": "3 abr", "hora": "12:15–13:15", "qui": "TOTS" },
+    { "tema": "Rols i organigrama (detall en taula)", "estat": "prog", "data": "3 abr", "hora": "13:30–14:20", "qui": "TOTS" },
+    { "tema": "Insider YouPlanet (Meet)", "estat": "prog", "data": "4 abr", "hora": "10:00–10:40", "qui": "TOTS" },
+    { "tema": "Contactes post Màlaga", "estat": "prog", "data": "4 abr", "hora": "10:40–11:25", "qui": "TOTS" },
+    { "tema": "Peces + seniors (paral·lel)", "estat": "prog", "data": "4 abr", "hora": "11:25–12:25", "qui": "Ferran, Genís" },
+    { "tema": "GTM, vendes, Satori (paral·lel)", "estat": "prog", "data": "4 abr", "hora": "11:25–12:25", "qui": "Xavi, Edgar" },
+    { "tema": "Exemple pendent sense reunió (Excel amb '-')", "estat": "pend", "data": "—", "hora": "—", "qui": "—" },
+    { "tema": "Exemple no inclòs al retiro", "estat": "no", "data": "—", "hora": "—", "qui": "—" }
+  ]
+}
